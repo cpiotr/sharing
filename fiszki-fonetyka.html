@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magiczne Fiszki - Fonetyka</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        .accent { text-decoration: underline; text-underline-offset: 3px; font-weight: 800; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-fuchsia-400 via-purple-500 to-indigo-700 min-h-screen flex flex-col items-center justify-between p-4 font-sans select-none">
+
+    <header class="w-full max-w-md text-center py-2">
+        <h1 class="text-3xl font-extrabold text-white drop-shadow-md flex items-center justify-center gap-2">
+            <span>🗣️</span> Fonetyka <span>🔊</span>
+        </h1>
+        <p class="text-white text-sm font-medium drop-shadow">Głoski, sylaby, upodobnienia i akcent</p>
+    </header>
+
+    <main class="w-full max-w-md flex flex-col items-center my-auto">
+
+        <!-- Filtr działów -->
+        <div class="grid grid-cols-3 gap-1 bg-white/30 backdrop-blur-md p-1.5 rounded-2xl w-full mb-3 shadow-inner">
+            <button data-action="mode" data-mode="ALL">Wszystkie</button>
+            <button data-action="mode" data-mode="1">1 · Podstawy</button>
+            <button data-action="mode" data-mode="2">2 · Głoski</button>
+            <button data-action="mode" data-mode="3">3 · Dźwięczność</button>
+            <button data-action="mode" data-mode="4">4 · Upodobnienia</button>
+            <button data-action="mode" data-mode="5">5 · Akcent</button>
+        </div>
+
+        <div class="flex justify-between w-full mb-3 px-1 text-white font-bold text-sm drop-shadow">
+            <span id="card-counter" class="bg-white/30 backdrop-blur-sm px-3 py-1 rounded-full">Karta 1 / 15</span>
+            <span id="score-counter" class="bg-amber-400/80 backdrop-blur-sm px-3 py-1 rounded-full text-amber-900 shadow">🌟 Gwiazdki: 0</span>
+        </div>
+
+        <div class="w-full h-96 perspective-1000 cursor-pointer" id="flashcard-container" data-action="flip" aria-label="Odwróć fiszkę">
+            <div id="flashcard" class="relative w-full h-full duration-500 transform-style-3d shadow-2xl rounded-3xl transition-transform">
+
+                <!-- Przód: pytanie -->
+                <div class="absolute inset-0 w-full h-full bg-white rounded-3xl p-6 flex flex-col items-center justify-center border-4 border-purple-200 backface-hidden">
+                    <div id="card-emoji" class="text-5xl mb-2">🗣️</div>
+                    <span id="front-label" class="text-xs uppercase tracking-widest text-purple-500 font-bold mb-2 text-center"></span>
+                    <h2 id="front-main" class="text-xl font-extrabold text-purple-900 mb-2 text-center leading-snug"></h2>
+                    <span class="text-xs text-slate-400 mt-2 bg-purple-50 px-4 py-2 rounded-full border border-purple-100">👆 Kliknij, aby sprawdzić!</span>
+                </div>
+
+                <!-- Tył: odpowiedź -->
+                <div class="absolute inset-0 w-full h-full bg-gradient-to-br from-purple-800 to-indigo-900 text-white rounded-3xl p-6 flex flex-col items-center justify-center rotate-y-180 backface-hidden border-4 border-purple-300">
+                    <span id="back-label" class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-3">Odpowiedź</span>
+                    <div id="back-content" class="text-center overflow-y-auto max-h-60 w-full"></div>
+                    <button id="steps-button" type="button" data-action="start-steps" class="hidden mt-3 bg-amber-300 hover:bg-amber-200 text-purple-900 font-bold text-sm px-4 py-2 rounded-xl shadow">Ćwicz krok po kroku →</button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Powrót z ćwiczenia krok po kroku -->
+        <button id="level-button" data-action="return-to-card" class="hidden w-full mt-3 bg-white/90 hover:bg-white text-purple-700 font-bold py-2 px-3 rounded-xl shadow transition text-sm">↩ Wróć do pytania głównego</button>
+
+        <div class="flex gap-3 w-full mt-5">
+            <button data-action="prev" class="flex-1 bg-white/80 hover:bg-white text-purple-700 font-bold py-3 px-3 rounded-2xl shadow-lg transition transform active:scale-95 text-sm">⬅️ Wstecz</button>
+            <button data-action="next-known" class="flex-1 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white font-bold py-3 px-3 rounded-2xl shadow-lg transition transform active:scale-95 text-sm">Umiem! ⭐</button>
+            <button data-action="next" class="flex-1 bg-gradient-to-r from-pink-400 to-fuchsia-500 hover:from-pink-500 hover:to-fuchsia-600 text-white font-bold py-3 px-3 rounded-2xl shadow-lg transition transform active:scale-95 text-sm">Dalej ➡️</button>
+        </div>
+
+    </main>
+
+    <footer class="w-full max-w-md text-center py-2">
+        <button data-action="reset" class="text-white/90 hover:text-white text-xs underline font-medium">Zacznij naukę od nowa 🔄</button>
+    </footer>
+
+    <script src="flashcards.js"></script>
+    <script>
+        const blocks = {
+            1: "1 · Głoska, litera, sylaba",
+            2: "2 · Samogłoski i spółgłoski",
+            3: "3 · Dźwięczność i nosowość",
+            4: "4 · Upodobnienia fonetyczne",
+            5: "5 · Akcent i intonacja"
+        };
+
+        // Sylaba akcentowana – podkreślona i pogrubiona
+        const A = syllable => `<span class="accent">${syllable}</span>`;
+
+        /*
+         * Format karty:
+         *   q       – pytanie (przód)
+         *   a       – odpowiedź jako tekst            } albo
+         *   lead + items – wstęp i lista punktów      } to
+         *                  (punkt może być obiektem { text, sub: [...] } – lista dwupoziomowa)
+         *   note    – dopisek pod odpowiedzią (opcjonalnie)
+         *   steps   – [{ q, a }] ćwiczenie dwuetapowe: każdy punkt jako osobna fiszka (opcjonalnie)
+         *   topic   – krótka nazwa tematu pokazywana w ćwiczeniu krok po kroku
+         */
+        const allCards = [
+            // ===== 1: Głoska, litera, sylaba =====
+            { block: 1, emoji: "🔊", q: "Co to jest głoska?",
+              a: "Najmniejszy dźwięk mowy, który można usłyszeć i wymówić w wyrazie. Może być samogłoską lub spółgłoską.",
+              note: "Nie myl głoski z literą: głoski wymawiamy i słyszymy, a litery zapisujemy i widzimy." },
+            { block: 1, emoji: "🔢", q: "Czy liczba głosek i liter w wyrazie jest zawsze taka sama?",
+              lead: "Nie – może być równa albo różna:",
+              items: [
+                  { text: "<strong>Taka sama</strong> – <em>bułka</em>:", sub: [
+                      "głoski: b-u-ł-k-a (5 głosek: 3 spółgłoski, 2 samogłoski)",
+                      "litery: b-u-ł-k-a (5 liter)"
+                  ] },
+                  { text: "<strong>Głosek mniej niż liter</strong> – <em>szczeniak</em>:", sub: [
+                      "głoski: sz-cz-e-ń-a-k (6 głosek: 4 spółgłoski, 2 samogłoski)",
+                      "litery: s-z-c-z-e-n-i-a-k (9 liter)"
+                  ] }
+              ],
+              note: "W wyrazie szczeniak litera i oznacza tylko zmiękczenie: n + i = ń.",
+              topic: "Głoski i litery",
+              steps: [
+                  { q: "Ile głosek i ile liter ma wyraz „bułka”?", a: "5 głosek (b-u-ł-k-a) i 5 liter – tyle samo." },
+                  { q: "Ile głosek i ile liter ma wyraz „szczeniak”?", a: "6 głosek (sz-cz-e-ń-a-k) i 9 liter (s-z-c-z-e-n-i-a-k)." },
+                  { q: "Dlaczego w wyrazie „szczeniak” jest mniej głosek niż liter?", a: "Dwuznaki <strong>sz</strong> i <strong>cz</strong> to po jednej głosce, a litera <strong>i</strong> tylko zmiękcza n (wymawiamy ń)." }
+              ] },
+            { block: 1, emoji: "✂️", q: "Co to jest sylaba (zgłoska) i po co przydaje się przy pisaniu?",
+              a: "Cząstka wyrazu złożona z grupy głosek, w której jest samogłoska. Sylabę może tworzyć sama samogłoska albo połączenie au, eu.",
+              note: "Sylaby pomagają przenosić wyrazy do nowego wersu, np. buł-ka, szcze-niak, u-do, au-to-bus.",
+              topic: "Podział na sylaby",
+              steps: [
+                  { q: "Podziel na sylaby: bułka", a: "buł-ka" },
+                  { q: "Podziel na sylaby: szczeniak", a: "szcze-niak" },
+                  { q: "Podziel na sylaby: udo", a: "u-do <br><span class=\"text-sm text-purple-200\">Sylabę może tworzyć sama samogłoska.</span>" },
+                  { q: "Podziel na sylaby: autobus", a: "au-to-bus <br><span class=\"text-sm text-purple-200\">au tworzy jedną sylabę.</span>" }
+              ] },
+
+            // ===== 2: Samogłoski i spółgłoski =====
+            { block: 2, emoji: "🅰️", q: "Czym charakteryzuje się samogłoska?",
+              lead: "Samogłoska:",
+              items: [
+                  "w języku polskim jest ich <strong>8</strong>: a, e, i, o, u (ó), y, ę, ą",
+                  "wymawiamy ją przy szeroko otwartych ustach",
+                  "zawsze tworzy sylabę – musi wystąpić w każdej sylabie"
+              ],
+              topic: "Samogłoski",
+              steps: [
+                  { q: "Ile jest samogłosek w języku polskim? Wymień je.", a: "8: a, e, i, o, u (ó), y, ę, ą." },
+                  { q: "Czy może istnieć sylaba bez samogłoski?", a: "Nie – samogłoska musi wystąpić w każdej sylabie." }
+              ] },
+            { block: 2, emoji: "🅱️", q: "Czym charakteryzuje się spółgłoska?",
+              lead: "Spółgłoski to pozostałe głoski, np. b, d, dz, m, p, r, sz:",
+              items: [
+                  "wymawiamy je przy lekko uchylonych lub momentami przymkniętych ustach",
+                  "nie tworzą samodzielnie sylaby – mogą, ale nie muszą w niej występować"
+              ] },
+            { block: 2, emoji: "🪶", q: "Jak odróżnić spółgłoski miękkie od twardych?",
+              items: [
+                  { text: "<strong>Miękkie</strong> (np. b', ć, d', f', g', h' (ch'), j, k', l', m', ń, p', ś, t', w', ź) – środkowa część języka unosi się ku podniebieniu. W piśmie miękkość oznaczamy:", sub: [
+                      "kreską, np. koń [k-o-ń], prakuś [p-r-a-k-u-ś]",
+                      "literą i, np. ciasto [ć-a-s-t-o], nitka [ń-i-t-k-a]"
+                  ] },
+                  { text: "<strong>Twarde</strong> (np. b, c, d, dz, dż, f, g, h (ch), k, l, ł, m, n, p, r, s, sz, t, w, z, ż (rz)) – środkowa część języka nie zbliża się do podniebienia." }
+              ],
+              topic: "Miękkie i twarde",
+              steps: [
+                  { q: "Co robi język, gdy wymawiamy spółgłoskę miękką?", a: "Środkowa część języka unosi się ku podniebieniu." },
+                  { q: "Na jakie dwa sposoby oznaczamy miękkość w piśmie?", a: "Kreską (np. koń) albo literą i (np. ciasto)." },
+                  { q: "Podziel na głoski: ciasto", a: "ć-a-s-t-o <br><span class=\"text-sm text-purple-200\">Litera i tylko zmiękcza c.</span>" },
+                  { q: "Podziel na głoski: nitka", a: "ń-i-t-k-a <br><span class=\"text-sm text-purple-200\">Tu i zmiękcza n i jest też samogłoską.</span>" }
+              ] },
+            { block: 2, emoji: "ℹ️", q: "Jakie trzy funkcje może pełnić litera i?",
+              items: [
+                  { text: "<strong>Tylko samogłoska</strong> – na początku wyrazu lub po samogłosce:", sub: [
+                      "irys [i-r-y-s], spoiwo [s-p-o-i-w-o]"
+                  ] },
+                  { text: "<strong>Tylko zmiękczenie</strong> – przed samogłoską, gdy nie jest jedyną samogłoską w sylabie:", sub: [
+                      "kierowca [k'-e-r-o-w-c-a]"
+                  ] },
+                  { text: "<strong>Samogłoska i zmiękczenie</strong> – po spółgłosce, gdy jest jedyną samogłoską w sylabie:", sub: [
+                      "dzik [dź-i-k]"
+                  ] }
+              ],
+              topic: "Funkcje litery i",
+              steps: [
+                  { q: "Jaką funkcję pełni litera i w wyrazie „irys”?", a: "Tylko samogłoski – stoi na początku wyrazu. [i-r-y-s]" },
+                  { q: "Jaką funkcję pełni litera i w wyrazie „spoiwo”?", a: "Tylko samogłoski – stoi po samogłosce. [s-p-o-i-w-o]" },
+                  { q: "Jaką funkcję pełni litera i w wyrazie „kierowca”?", a: "Tylko zmiękczenia – stoi przed samogłoską e. [k'-e-r-o-w-c-a]" },
+                  { q: "Jaką funkcję pełni litera i w wyrazie „dzik”?", a: "Samogłoski i zmiękczenia – jest jedyną samogłoską w sylabie. [dź-i-k]" }
+              ] },
+
+            // ===== 3: Dźwięczność i nosowość =====
+            { block: 3, emoji: "🎵", q: "Czym różnią się głoski dźwięczne od bezdźwięcznych?",
+              items: [
+                  { text: "<strong>Dźwięczne</strong> – wywołują drganie wiązadeł głosowych w krtani:", sub: [
+                      "wszystkie samogłoski",
+                      "większość spółgłosek, m.in. b, b', d, d', g, g', w, w', z, ż, dz, dż, r, r', l, l', ł, m, m', n, ń, j"
+                  ] },
+                  { text: "<strong>Bezdźwięczne</strong> – nie wywołują drgania wiązadeł głosowych:", sub: [
+                      "spółgłoski c, cz, ć, f, f', h (ch), h' (ch'), k, k', p, p', t, t', s, sz, ś"
+                  ] }
+              ],
+              note: "Większość bezdźwięcznych ma dźwięczne odpowiedniki (oprócz h/ch), np. p–b, k–g.",
+              topic: "Dźwięczne i bezdźwięczne",
+              steps: [
+                  { q: "Jak sprawdzić, czy głoska jest dźwięczna?", a: "Połóż palce na krtani: przy głosce dźwięcznej czujesz drganie wiązadeł głosowych." },
+                  { q: "Czy samogłoski są dźwięczne, czy bezdźwięczne?", a: "Wszystkie samogłoski są dźwięczne." },
+                  { q: "Podaj dźwięczne odpowiedniki: p, t, k, f, s, sz", a: "p–b, t–d, k–g, f–w, s–z, sz–ż" },
+                  { q: "Podaj dźwięczne odpowiedniki: c, cz, ć, ś", a: "c–dz, cz–dż, ć–dź, ś–ź" }
+              ] },
+            { block: 3, emoji: "👃", q: "Czym różnią się głoski ustne od nosowych?",
+              items: [
+                  "<strong>Nosowe</strong> (ą, ę, m, m', n, ń) – powietrze wydostaje się przez nos i usta.",
+                  "<strong>Ustne</strong> (wszystkie pozostałe głoski) – powietrze wydostaje się tylko przez usta."
+              ] },
+
+            // ===== 4: Upodobnienia fonetyczne =====
+            { block: 4, emoji: "🔄", q: "Na czym polega udźwięcznienie, a na czym ubezdźwięcznienie?",
+              items: [
+                  { text: "<strong>Udźwięcznienie</strong> – spółgłoska bezdźwięczna przed dźwięczną brzmi jak dźwięczna:", sub: [
+                      "także [t-a-g-ż-e] – k dźwięcznieje pod wpływem ż",
+                      "prośba [p-r-o-ź-b-a] – ś dźwięcznieje pod wpływem b"
+                  ] },
+                  { text: "<strong>Ubezdźwięcznienie</strong> – spółgłoska dźwięczna obok bezdźwięcznej brzmi jak bezdźwięczna:", sub: [
+                      "krzak [k-sz-a-k] – rz traci dźwięczność pod wpływem k",
+                      "wstać [f-s-t-a-ć] – w traci dźwięczność pod wpływem s"
+                  ] }
+              ],
+              topic: "Udźwięcznienie czy ubezdźwięcznienie?",
+              steps: [
+                  { q: "Jak wymawiamy „także”? Jakie to upodobnienie?", a: "[t-a-g-ż-e] – udźwięcznienie: k zmienia się w g pod wpływem ż." },
+                  { q: "Jak wymawiamy „prośba”? Jakie to upodobnienie?", a: "[p-r-o-ź-b-a] – udźwięcznienie: ś zmienia się w ź pod wpływem b." },
+                  { q: "Jak wymawiamy „krzak”? Jakie to upodobnienie?", a: "[k-sz-a-k] – ubezdźwięcznienie: rz zmienia się w sz pod wpływem k." },
+                  { q: "Jak wymawiamy „wstać”? Jakie to upodobnienie?", a: "[f-s-t-a-ć] – ubezdźwięcznienie: w zmienia się w f pod wpływem s." }
+              ] },
+            { block: 4, emoji: "↩️", q: "Czym różni się upodobnienie wsteczne od postępowego?",
+              items: [
+                  { text: "<strong>Wsteczne</strong> – druga głoska wpływa na poprzedzającą:", sub: [
+                      "zabawka [z-a-b-a-f-k-a] – ubezdźwięcznienie",
+                      "liczba [l-i-dż-b-a] – udźwięcznienie"
+                  ] },
+                  { text: "<strong>Postępowe</strong> – spółgłoska bezdźwięczna odbiera dźwięczność następnej:", sub: [
+                      "sweter [s-f-e-t-e-r]",
+                      "przesmyk [p-sz-e-s-m-y-k]"
+                  ] }
+              ],
+              note: "Udźwięcznienie jest zawsze wsteczne.",
+              topic: "Wsteczne czy postępowe?",
+              steps: [
+                  { q: "Jak wymawiamy „zabawka”? Jaki to kierunek upodobnienia?", a: "[z-a-b-a-f-k-a] – wsteczne: k wpływa na poprzedzające w." },
+                  { q: "Jak wymawiamy „liczba”? Jaki to kierunek upodobnienia?", a: "[l-i-dż-b-a] – wsteczne: b wpływa na poprzedzające cz." },
+                  { q: "Jak wymawiamy „sweter”? Jaki to kierunek upodobnienia?", a: "[s-f-e-t-e-r] – postępowe: s wpływa na następne w." },
+                  { q: "Jak wymawiamy „przesmyk”? Jaki to kierunek upodobnienia?", a: "[p-sz-e-s-m-y-k] – postępowe: p wpływa na następne rz." },
+                  { q: "Czy udźwięcznienie może być postępowe?", a: "Nie – udźwięcznienie jest zawsze wsteczne." }
+              ] },
+            { block: 4, emoji: "🔗", q: "Jaka jest różnica między upodobnieniem wewnątrzwyrazowym a międzywyrazowym?",
+              items: [
+                  { text: "<strong>Wewnątrzwyrazowe</strong> – w obrębie jednego wyrazu:", sub: [
+                      "kwiat [k-f'-a-t]",
+                      "mżawka [m-ż-a-f-k-a]"
+                  ] },
+                  { text: "<strong>Międzywyrazowe</strong> – na granicy dwóch wyrazów (ostatnia głoska pierwszego i pierwsza drugiego), zawsze wsteczne:", sub: [
+                      "las dębowy [l-a-z-d-e-m-b-o-w-y] – s dźwięcznieje pod wpływem d",
+                      "pod stołem [p-o-t-s-t-o-ł-e-m] – d traci dźwięczność pod wpływem s"
+                  ] }
+              ],
+              topic: "W wyrazie czy między wyrazami?",
+              steps: [
+                  { q: "Jak wymawiamy „kwiat”? Gdzie zachodzi upodobnienie?", a: "[k-f'-a-t] – wewnątrz wyrazu: w traci dźwięczność pod wpływem k." },
+                  { q: "Jak wymawiamy „mżawka”? Gdzie zachodzi upodobnienie?", a: "[m-ż-a-f-k-a] – wewnątrz wyrazu: w traci dźwięczność pod wpływem k." },
+                  { q: "Jak wymawiamy „las dębowy”? Jakie to upodobnienie?", a: "[l-a-z-d-e-m-b-o-w-y] – międzywyrazowe udźwięcznienie: s zmienia się w z pod wpływem d." },
+                  { q: "Jak wymawiamy „pod stołem”? Jakie to upodobnienie?", a: "[p-o-t-s-t-o-ł-e-m] – międzywyrazowe ubezdźwięcznienie: d zmienia się w t pod wpływem s." }
+              ] },
+
+            // ===== 5: Akcent i intonacja =====
+            { block: 5, emoji: "🎯", q: "Którą sylabę akcentujemy w języku polskim?",
+              a: `Akcent to silniejsze wymówienie jednej sylaby. Zwykle akcentujemy <strong>przedostatnią</strong> sylabę, np. ${A("i")}-dę, kom-${A("pu")}-ter, kla-wia-${A("tu")}-ra.`,
+              items: [
+                  "wyrazy jednosylabowe akcentujemy w całości, np. mysz, gram",
+                  "niektóre łączą się w całość z sąsiednim wyrazem, np. opowiem ci, nie wiem, do domu"
+              ],
+              note: "Są też wyjątki – akcent na innej sylabie.",
+              topic: "Akcent",
+              steps: [
+                  { q: "Na którą sylabę pada akcent w wyrazie „komputer”?", a: `kom-${A("pu")}-ter – na przedostatnią.` },
+                  { q: "Na którą sylabę pada akcent w wyrazie „klawiatura”?", a: `kla-wia-${A("tu")}-ra – na przedostatnią.` },
+                  { q: "Jak akcentujemy wyrazy jednosylabowe, np. „mysz”?", a: "W całości – albo łączą się w całość z sąsiednim wyrazem, np. nie wiem." }
+              ] },
+            { block: 5, emoji: "⚠️", q: "Podaj przykłady wyrazów z akcentem na ostatnią, trzecią lub czwartą sylabę od końca.",
+              items: [
+                  { text: "<strong>Na ostatnią sylabę:</strong>", sub: [
+                      `wyrazy jednosylabowe z przedrostkami eks-, wice-, arcy-: eks-${A("mąż")}, wi-ce-${A("król")}`,
+                      `literowce: AGD [a-gie-${A("de")}], WF [wu-${A("ef")}]`
+                  ] },
+                  { text: "<strong>Na 3. sylabę od końca:</strong>", sub: [
+                      `1. i 2. os. lm. czasu przeszłego: czy-${A("ta")}-liś-my, roz-ma-${A("wia")}-łyś-cie`,
+                      `formy z -bym, -byś, -by: ${A("zro")}-bił-bym, ${A("myś")}-lał-by`,
+                      `rzeczowniki obce na -ika, -yka: ma-te-${A("ma")}-ty-ka, A-${A("me")}-ry-ka`,
+                      `liczebniki na -sta, -set: ${A("czte")}-ry-sta, ${A("sie")}-dem-set`
+                  ] },
+                  { text: "<strong>Na 4. sylabę od końca:</strong>", sub: [
+                      `1. i 2. os. lm. z -byśmy, -byście: po-dzi-${A("wia")}-li-byś-my, ${A("zda")}-ły-byś-cie`
+                  ] }
+              ],
+              topic: "Wyjątki akcentowe",
+              steps: [
+                  { q: "Gdzie pada akcent w wyrazie „wicekról”?", a: `wi-ce-${A("król")} – na ostatnią sylabę (przedrostek wice- + wyraz jednosylabowy).` },
+                  { q: "Gdzie pada akcent w skrótowcu „AGD”?", a: `[a-gie-${A("de")}] – na ostatnią sylabę (literowiec).` },
+                  { q: "Gdzie pada akcent w wyrazie „czytaliśmy”?", a: `czy-${A("ta")}-liś-my – na 3. sylabę od końca (1. os. lm. czasu przeszłego).` },
+                  { q: "Gdzie pada akcent w wyrazie „zrobiłbym”?", a: `${A("zro")}-bił-bym – na 3. sylabę od końca (forma z -bym).` },
+                  { q: "Gdzie pada akcent w wyrazie „matematyka”?", a: `ma-te-${A("ma")}-ty-ka – na 3. sylabę od końca (rzeczownik obcy na -yka).` },
+                  { q: "Gdzie pada akcent w wyrazie „siedemset”?", a: `${A("sie")}-dem-set – na 3. sylabę od końca (liczebnik na -set).` },
+                  { q: "Gdzie pada akcent w wyrazie „podziwialibyśmy”?", a: `po-dzi-${A("wia")}-li-byś-my – na 4. sylabę od końca (forma z -byśmy).` }
+              ] },
+            { block: 5, emoji: "🎶", q: "Co to jest intonacja i do czego służy?",
+              a: "Zmiana wysokości tonu w wypowiedzeniu. Pozwala wyrażać uczucia i pokazać intencję wypowiedzi, np. czy pytamy, czy coś wykrzykujemy." }
+        ];
+
+        // Biblioteka trzyma jedną tablicę kart; filtr działu podmienia jej zawartość w miejscu.
+        const cards = allCards.slice();
+
+        // Stan ćwiczenia dwuetapowego: poziom 1 = karta główna, poziom 2 = kroki (każdy punkt osobno)
+        let learningLevel = 1;
+        let stepIndex = 0;
+        const levelButton = document.getElementById("level-button");
+        const stepsButton = document.getElementById("steps-button");
+
+        const listHtml = (items, nested = false) =>
+            `<ul class="list-disc pl-5 ${nested ? "mt-1" : ""} space-y-1 text-left text-sm leading-snug">` +
+            items.map(item => typeof item === "string"
+                ? `<li>${item}</li>`
+                : `<li>${item.text}${item.sub ? listHtml(item.sub, true) : ""}</li>`
+            ).join("") +
+            "</ul>";
+
+        const answerHtml = card => {
+            let html = "";
+            if (card.a) html += `<p class="text-base font-semibold leading-relaxed ${card.items ? "mb-2" : ""}">${card.a}</p>`;
+            if (card.lead) html += `<p class="text-sm font-semibold text-left mb-2 text-amber-200">${card.lead}</p>`;
+            if (card.items) html += listHtml(card.items);
+            if (card.note) html += `<p class="text-xs text-purple-100 italic mt-2 leading-snug">${card.note}</p>`;
+            return html;
+        };
+
+        Flashcards.create({
+            cards,
+            defaultMode: "ALL",
+            modeClasses: {
+                active: "py-2 text-xs font-bold rounded-xl transition bg-white text-purple-700 shadow-md",
+                inactive: "py-2 text-xs font-bold rounded-xl transition text-white hover:bg-white/20"
+            },
+            scoreLabel: "🌟 Gwiazdki",
+
+            render(card) {
+                const inSteps = learningLevel === 2 && card.steps;
+                levelButton.classList.toggle("hidden", !inSteps);
+                stepsButton.classList.toggle("hidden", !!inSteps || !card.steps);
+
+                if (inSteps) {
+                    const step = card.steps[stepIndex];
+                    return {
+                        emoji: card.emoji,
+                        frontLabel: `${card.topic} · krok ${stepIndex + 1} z ${card.steps.length}`,
+                        frontMain: step.q,
+                        backLabel: "Odpowiedź",
+                        backHtml: `<p class="text-base font-semibold leading-relaxed">${step.a}</p>`,
+                        counter: `Krok ${stepIndex + 1} / ${card.steps.length}`
+                    };
+                }
+                return {
+                    emoji: card.emoji,
+                    frontLabel: blocks[card.block],
+                    frontMain: card.q,
+                    backLabel: "Odpowiedź",
+                    backHtml: answerHtml(card)
+                };
+            },
+
+            // W ćwiczeniu krok po kroku "dalej" / "wstecz" przechodzą po punktach, nie po kartach.
+            onNext(app) {
+                if (learningLevel !== 2) return false;
+                if (stepIndex < app.cards[app.index].steps.length - 1) {
+                    stepIndex++;
+                    return true;
+                }
+                learningLevel = 1; // koniec ćwiczenia – biblioteka przejdzie do następnej karty
+                stepIndex = 0;
+                return false;
+            },
+            onPrev() {
+                if (learningLevel !== 2) return false;
+                if (stepIndex > 0) stepIndex--;
+                else learningLevel = 1;
+                return true;
+            },
+            onModeChange(app) {
+                const filtered = app.mode === "ALL" ? allCards : allCards.filter(c => String(c.block) === app.mode);
+                cards.splice(0, cards.length, ...filtered);
+                app.index = 0;
+                learningLevel = 1;
+                stepIndex = 0;
+            },
+            onReset(app) {
+                learningLevel = 1;
+                stepIndex = 0;
+                app.setMode("ALL"); // nauka od nowa obejmuje wszystkie działy, nie tylko wybrany
+            },
+
+            actions: {
+                "start-steps"(app) {
+                    if (!app.cards[app.index].steps) return;
+                    learningLevel = 2;
+                    stepIndex = 0;
+                    app.update();
+                },
+                "return-to-card"(app) {
+                    learningLevel = 1;
+                    stepIndex = 0;
+                    app.update();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
